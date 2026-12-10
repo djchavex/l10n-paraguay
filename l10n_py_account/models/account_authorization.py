@@ -153,7 +153,9 @@ class AccountAuthorization(models.Model):
     @api.model
     def _cron_recompute_state(self):
         """Refresh stored state so validity is not frozen at create time."""
-        self.search([])._compute_state()
+        self.with_context(active_test=False).search(
+            [("date_from", "!=", False)]
+        )._compute_state()
 
     def _compute_next_number(self):
         """Calcula el próximo número disponible"""
