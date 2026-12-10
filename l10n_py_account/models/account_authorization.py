@@ -150,6 +150,11 @@ class AccountAuthorization(models.Model):
             else:
                 record.state = "valid"
 
+    @api.model
+    def _cron_recompute_state(self):
+        """Refresh stored state so validity is not frozen at create time."""
+        self.search([])._compute_state()
+
     def _compute_next_number(self):
         """Calcula el próximo número disponible"""
         for record in self:
@@ -299,6 +304,7 @@ class AccountAuthorization(models.Model):
     def check_validity(self):
         """Verifica si el timbrado es válido en la fecha actual"""
         self.ensure_one()
+        self._compute_state()
         today = date.today()
 
         if not self.active:
