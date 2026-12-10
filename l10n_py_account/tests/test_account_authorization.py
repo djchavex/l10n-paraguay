@@ -84,19 +84,23 @@ class TestAccountAuthorization(TransactionCase):
 
     def test_cron_recomputes_stored_state(self):
         """Stored state is refreshed when validity dates have passed."""
-        auth = self._create_authorization(
-            date_from=self.today - timedelta(days=400),
-            date_to=self.today - timedelta(days=35),
-        )
-        self.assertEqual(auth.state, "expired")
-        self.env.cr.execute(
-            "UPDATE account_authorization SET state = 'valid' WHERE id = %s",
-            (auth.id,),
-        )
-        auth.invalidate_recordset(["state"])
+        auth = self._create_authorization()
         self.assertEqual(auth.state, "valid")
+        self.env.flush_all()
+        self.env.cr.execute(
+            """
+            UPDATE account_authorization
+               SET date_from = %s, date_to = %s, state = 'valid'
+             WHERE id = %s
+            """,
+            (
+                self.today - timedelta(days=400),
+                self.today - timedelta(days=35),
+                auth.id,
+            ),
+        )
+        self.env.invalidate_all()
         self.Authorization._cron_recompute_state()
-        auth.invalidate_recordset(["state"])
         self.assertEqual(auth.state, "expired")
 
     def test_timbrado_format_validation(self):
