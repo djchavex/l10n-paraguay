@@ -3,6 +3,8 @@
 from decimal import Decimal
 from unittest.mock import patch
 
+from pysifen.de.bindings.de_v150.de_types_v150 import TdDesTiPagValue, TiTiPago
+
 from odoo.tests.common import TransactionCase, tagged
 
 from ..services.rde_builder import _TIP_PAGO_CODE, _TIP_PAGO_DESC, RDeBuilder
@@ -216,6 +218,20 @@ class TestRDeBuilder(TransactionCase):
         for tipo in range(1, 17):
             self.assertIn(tipo, _TIP_PAGO_CODE)
             self.assertIn(tipo, _TIP_PAGO_DESC)
+
+    def test_build_cash_payment_types_12_to_16(self):
+        """gPaConEIni must emit E606 codes 12-16, not Efectivo."""
+        for tipo in range(12, 17):
+            data = self._get_sample_invoice_data()
+            data["condicion"] = {
+                "tipo": 1,
+                "entregas": [{"tipo": tipo, "monto": 200000, "moneda": "PYG"}],
+            }
+            pag = self._build(invoice=data).DE.gDtipDE.gCamCond.gPaConEIni[0]
+            self.assertEqual(pag.iTiPago, _TIP_PAGO_CODE[tipo])
+            self.assertEqual(pag.dDesTiPag, _TIP_PAGO_DESC[tipo])
+            self.assertNotEqual(pag.iTiPago, TiTiPago.VALUE_1)
+            self.assertNotEqual(pag.dDesTiPag, TdDesTiPagValue.EFECTIVO)
 
     def test_build_serializes_to_xml(self):
         """El rDE serializa a XML bien formado con los datos esperados."""
