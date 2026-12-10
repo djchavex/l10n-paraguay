@@ -539,6 +539,17 @@ class TestAccountMove(TransactionCase):
         )
         self.assertTrue(invoice.l10n_py_amount_total_words)
 
+    def test_total_in_words_includes_cents(self):
+        """Amount in words must keep the cents, not int() truncation."""
+        invoice = self._create_invoice(
+            products_prices=[
+                (self.product_exempt, self.tax_exempt, 100.5),
+            ]
+        )
+        words = invoice.l10n_py_amount_total_words or ""
+        self.assertIn("50/100", words)
+        self.assertNotEqual(int(invoice.amount_total), invoice.amount_total)
+
     def test_pyg_conversion(self):
         """F03/F023: Factura USD con tipo de cambio → total en PYG"""
         invoice = self._create_invoice(
