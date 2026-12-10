@@ -211,6 +211,17 @@ class TestRDeBuilder(TransactionCase):
             (Decimal("550000000") / Decimal("10500")).quantize(Decimal("0.01")),
         )
 
+    def test_payment_types_12_to_16_are_mapped(self):
+        """SIFEN cash payment types 12-16 must not fall back to Efectivo."""
+        from odoo.addons.l10n_py_edi_sifen.services.rde_builder import (
+            _TIP_PAGO_CODE,
+            _TIP_PAGO_DESC,
+        )
+
+        for tipo in range(1, 17):
+            self.assertIn(tipo, _TIP_PAGO_CODE)
+            self.assertIn(tipo, _TIP_PAGO_DESC)
+
     def test_build_serializes_to_xml(self):
         """El rDE serializa a XML bien formado con los datos esperados."""
         from lxml import etree

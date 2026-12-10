@@ -135,7 +135,29 @@ _TIP_PAGO_DESC = {
     11: TdDesTiPagValue.PAGO_POR_ANTICIPO,
 }
 
-_TIP_PAGO_CODE = {i: TiTiPago(i) for i in range(1, 12)}
+# SIFEN E606 also defines 12-16 (valor fiscal/comercial, compensación,
+# permuta, pago bancario). Bindings expose them as extra enum members.
+_used_pago_desc = set(_TIP_PAGO_DESC.values())
+for _idx, _member in enumerate(
+    (m for m in TdDesTiPagValue if m not in _used_pago_desc),
+    start=12,
+):
+    _TIP_PAGO_DESC[_idx] = _member
+for _idx, _names in {
+    12: ("VALOR_FISCAL",),
+    13: ("VALOR_COMERCIAL",),
+    14: ("COMPENSACI_N", "COMPENSACION"),
+    15: ("PERMUTA",),
+    16: ("PAGO_BANCARIO",),
+}.items():
+    if _idx in _TIP_PAGO_DESC:
+        continue
+    for _name in _names:
+        if hasattr(TdDesTiPagValue, _name):
+            _TIP_PAGO_DESC[_idx] = getattr(TdDesTiPagValue, _name)
+            break
+
+_TIP_PAGO_CODE = {i: TiTiPago(i) for i in range(1, 17)}
 
 _MOD_TRANS_DESC = {
     1: TdDesModTrans.TERRESTRE,
