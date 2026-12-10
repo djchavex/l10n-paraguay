@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from odoo.tests.common import TransactionCase, tagged
 
-from odoo.addons.l10n_py_edi_sifen.services.rde_builder import RDeBuilder
+from ..services.rde_builder import RDeBuilder, _TIP_PAGO_CODE, _TIP_PAGO_DESC
 
 _CDC = "01800123456001001000000112025011515158482505"
 
@@ -213,11 +213,6 @@ class TestRDeBuilder(TransactionCase):
 
     def test_payment_types_12_to_16_are_mapped(self):
         """SIFEN cash payment types 12-16 must not fall back to Efectivo."""
-        from odoo.addons.l10n_py_edi_sifen.services.rde_builder import (
-            _TIP_PAGO_CODE,
-            _TIP_PAGO_DESC,
-        )
-
         for tipo in range(1, 17):
             self.assertIn(tipo, _TIP_PAGO_CODE)
             self.assertIn(tipo, _TIP_PAGO_DESC)
