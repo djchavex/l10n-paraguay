@@ -353,6 +353,7 @@ class ResPartner(models.Model):
             ("l10n_py_base.it_ci", "1"),
             ("l10n_py_base.it_pasaporte", "2"),
             ("l10n_py_base.it_carnet_residencia", "3"),
+            ("l10n_py_base.it_innominado", "4"),
         ]:
             rec = self.env.ref(xml_id, raise_if_not_found=False)
             if rec:
