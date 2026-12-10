@@ -16,4 +16,4 @@ class TestCertificateGroups(TransactionCase):
             }
         )
         with self.assertRaises(AccessError):
-            company.with_user(user).l10n_py_certificate_password
+            company.with_user(user).read(["l10n_py_certificate_password"])
