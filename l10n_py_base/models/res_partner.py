@@ -166,6 +166,12 @@ class ResPartner(models.Model):
                 if ruc_type:
                     vals.setdefault("l10n_latam_identification_type_id", ruc_type.id)
             self._format_vat_py(vals)
+            type_map = self._get_identification_doc_type_map()
+            it_id = vals.get("l10n_latam_identification_type_id")
+            if it_id in type_map:
+                vals.setdefault("l10n_py_doc_type", type_map[it_id])
+                if vals.get("vat"):
+                    vals.setdefault("l10n_py_doc_number", vals["vat"])
         return super().create(vals_list)
 
     def write(self, values):

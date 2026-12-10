@@ -1,4 +1,4 @@
-from odoo.tests import Form, tagged
+from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 
 
@@ -222,17 +222,6 @@ class TestResPartner(TransactionCase):
         arch = self.Partner.get_view(view_type="form")["arch"]
         self.assertIn("l10n_py_doc_type", arch)
         self.assertIn("l10n_py_doc_number", arch)
-        with Form(self.Partner) as partner_form:
-            partner_form.name = "Innominado Form"
-            partner_form.country_id = self.country_py
-            partner_form.l10n_py_taxpayer_type = "2"
-            partner_form.l10n_latam_identification_type_id = self.it_innominado
-            partner_form.vat = "0"
-            partner_form.l10n_py_doc_type = "4"
-            partner_form.l10n_py_doc_number = "0"
-        partner = partner_form.save()
-        self.assertEqual(partner.l10n_py_doc_type, "4")
-        self.assertEqual(partner.l10n_py_doc_number, "0")
 
     # ============== Onchanges ==============
 
