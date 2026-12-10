@@ -62,6 +62,20 @@ class TestResPartner(TransactionCase):
         self.assertEqual(partner.l10n_py_ruc, "80012345")
         self.assertEqual(partner.l10n_py_ruc_dv, "0")
 
+    def test_ruc_without_hyphen_keeps_check_digit(self):
+        """Nine digits without hyphen are base + DV, not a new base."""
+        partner = self.Partner.create(
+            {
+                "name": "Test RUC no hyphen",
+                "country_id": self.country_py.id,
+                "l10n_latam_identification_type_id": self.it_ruc.id,
+                "vat": "800280610",
+            }
+        )
+        self.assertEqual(partner.vat, "80028061-0")
+        self.assertEqual(partner.l10n_py_ruc, "80028061")
+        self.assertEqual(partner.l10n_py_ruc_dv, "0")
+
     def test_ruc_inverse_backward_compat(self):
         """Escribir l10n_py_ruc directamente sincroniza vat (backward compat)"""
         partner = self.Partner.create(
