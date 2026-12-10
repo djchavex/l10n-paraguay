@@ -18,9 +18,13 @@ class TestEdiWizards(TransactionCase):
         self.assertEqual(cancel.target, "new")
 
     def test_invoice_form_opens_wizards(self):
+        send = self.env.ref("l10n_py_edi_base.action_account_move_send_edi_wizard")
+        cancel = self.env.ref("l10n_py_edi_base.action_l10n_py_edi_cancel_wizard")
         arch = self.env.ref("l10n_py_edi_base.view_move_form_edi").arch
-        self.assertIn("action_account_move_send_edi_wizard", arch)
-        self.assertIn("action_l10n_py_edi_cancel_wizard", arch)
+        self.assertIn(f'name="{send.id}"', arch)
+        self.assertIn(f'name="{cancel.id}"', arch)
+        self.assertIn("Enviar a EDI", arch)
+        self.assertIn("Cancelar EDI", arch)
         self.assertIn('type="action"', arch)
 
     def test_cancel_wizard_uses_invoice_deadline_not_write_date(self):
