@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from odoo.tests.common import TransactionCase, tagged
 
-from ..services.rde_builder import RDeBuilder, _TIP_PAGO_CODE, _TIP_PAGO_DESC
+from ..services.rde_builder import _TIP_PAGO_CODE, _TIP_PAGO_DESC, RDeBuilder
 
 _CDC = "01800123456001001000000112025011515158482505"
 
