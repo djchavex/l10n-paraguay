@@ -82,19 +82,23 @@ class TestPaymentCondition(TransactionCase):
         )
 
     def test_foreign_currency_amount(self):
-        """La cuota se declara en la moneda de la factura, no en la de la casa."""
-        usd = self.env.ref("base.USD")
-        if self.company.currency_id == usd:
-            self.skipTest("La compañía ya opera en USD")
+        """Instalment amount is in the invoice currency, not company currency.
+
+        Use EUR so the test still runs when the company already operates in USD.
+        """
+        eur = self.env.ref("base.EUR")
+        eur.active = True
+        if self.company.currency_id == eur:
+            self.skipTest("Company already operates in EUR")
         self.env["res.currency.rate"].create(
-            {"currency_id": usd.id, "name": "2026-01-01", "rate": 2.0}
+            {"currency_id": eur.id, "name": "2026-01-01", "rate": 2.0}
         )
         move = self.env["account.move"].create(
             {
                 "move_type": "out_invoice",
                 "partner_id": self.partner.id,
                 "journal_id": self.journal.id,
-                "currency_id": usd.id,
+                "currency_id": eur.id,
                 "invoice_date": fields.Date.to_date("2026-01-15"),
                 "invoice_payment_term_id": self.term_one.id,
                 "invoice_line_ids": [
@@ -104,8 +108,8 @@ class TestPaymentCondition(TransactionCase):
         )
         condition = move._prepare_payment_condition()
         cuota = condition["credito"]["infoCuotas"][0]
-        self.assertEqual(cuota["moneda"], "USD")
-        # 100 USD, no los 200 PYG del balance
+        self.assertEqual(cuota["moneda"], "EUR")
+        # Invoice currency amount, not the company-currency balance.
         self.assertAlmostEqual(cuota["monto"], move.amount_total, 2)
 
     def test_several_instalments(self):
