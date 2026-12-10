@@ -355,9 +355,7 @@ class AccountMove(models.Model):
                 amount = abs(move.amount_total)
                 decimals = move.currency_id.decimal_places or 0
                 units = int(amount)
-                frac = (
-                    int(round((amount - units) * (10**decimals))) if decimals else 0
-                )
+                frac = int(round((amount - units) * (10**decimals))) if decimals else 0
                 if decimals and frac >= 10**decimals:
                     units += 1
                     frac = 0
