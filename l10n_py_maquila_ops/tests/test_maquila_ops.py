@@ -171,9 +171,7 @@ class TestMaquilaOps(TransactionCase):
         self.assertEqual(live.state, "active")
 
     def test_admission_expiry_cron(self):
-        old = self._typed_admission(
-            "raw_material_input", date_admission="2020-01-15"
-        )
+        old = self._typed_admission("raw_material_input", date_admission="2020-01-15")
         live = self._admission()
         old.action_admit()
         live.action_admit()
