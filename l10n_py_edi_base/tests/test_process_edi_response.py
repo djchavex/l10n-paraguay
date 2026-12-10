@@ -24,6 +24,12 @@ class TestProcessEdiResponse(TransactionCase):
         self.assertEqual(invoice.l10n_py_edi_batch_id, "123")
         self.assertEqual(invoice.l10n_py_edi_status, "processing")
 
+    def test_lote_without_status_keeps_sent(self):
+        invoice = self._invoice()
+        invoice._process_edi_response({"success": True, "result": {"loteId": "55"}})
+        self.assertEqual(invoice.l10n_py_edi_batch_id, "55")
+        self.assertEqual(invoice.l10n_py_edi_status, "sent")
+
     def test_delist_defaults_to_accepted(self):
         invoice = self._invoice()
         with patch.object(type(invoice), "_generate_kude"):
