@@ -1,5 +1,7 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 
+from ast import literal_eval
+from pathlib import Path
 from unittest.mock import patch
 
 from psycopg2 import IntegrityError
@@ -88,3 +90,12 @@ class TestSIFENConnector(TransactionCase):
         result = connector.test_connection()
         self.assertEqual(result["type"], "ir.actions.client")
         self.assertEqual(result["tag"], "display_notification")
+
+    def test_manifest_declares_pysifen_not_sifen(self):
+        """Odoo imports external_dependencies; the code imports pysifen."""
+        manifest = literal_eval(
+            (Path(__file__).resolve().parents[1] / "__manifest__.py").read_text()
+        )
+        python_deps = manifest["external_dependencies"]["python"]
+        self.assertIn("pysifen", python_deps)
+        self.assertNotIn("sifen", python_deps)
