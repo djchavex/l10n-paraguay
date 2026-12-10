@@ -80,7 +80,10 @@ class SaleOrder(models.Model):
                 continue
             # Missing country is treated as domestic: otherwise the Art. 18
             # cap is skipped by an incomplete partner record.
-            if order.partner_id.country_id and order.partner_id.country_id != py_country:
+            if (
+                order.partner_id.country_id
+                and order.partner_id.country_id != py_country
+            ):
                 continue
             order_sudo = order.sudo()
             if order_sudo.l10n_py_maquila_cap_override:
