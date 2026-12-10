@@ -115,65 +115,39 @@ class TestUnitPrice(TransactionCase):
         self.assertEqual(item["descuento"], 0.0)
 
     def test_no_discount_pyg_quantity(self):
-        """PYG company, qty > 1, no discount: dDescItem stays 0 (not rounding)."""
+        """PYG invoice, qty > 1, no discount: dDescItem stays 0 (not rounding).
+
+        Reuse the existing company (chart of accounts is required on the
+        line). PYG has 0 decimal places, so this is the rounding case SIFEN
+        would reject if we derived the discount from the line total.
+        """
         pyg = self.env.ref("base.PYG")
         pyg.active = True
-        company = self.env["res.company"].create(
+        if self.company.currency_id != pyg:
+            self.env["res.currency.rate"].create(
+                {"currency_id": pyg.id, "name": "2026-01-01", "rate": 1.0}
+            )
+        move = self.env["account.move"].create(
             {
-                "name": "PYG EDI Co",
-                "country_id": self.country_py.id,
+                "move_type": "out_invoice",
+                "partner_id": self.partner.id,
+                "journal_id": self.journal.id,
+                "invoice_date": fields.Date.to_date("2026-01-15"),
                 "currency_id": pyg.id,
+                "invoice_line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "name": "Servicio",
+                            "quantity": 3.0,
+                            "price_unit": 33.0,
+                            "discount": 0.0,
+                            "tax_ids": [(6, 0, self.tax.ids)],
+                        },
+                    )
+                ],
             }
-        )
-        journal = (
-            self.env["account.journal"]
-            .with_company(company)
-            .create({"name": "Ventas PYG", "type": "sale", "code": "VPYG"})
-        )
-        tax_group = self.env["account.tax.group"].with_company(company).search(
-            [("country_id", "=", self.country_py.id)], limit=1
-        ) or self.env["account.tax.group"].with_company(company).create(
-            {"name": "IVA", "country_id": self.country_py.id}
-        )
-        tax = (
-            self.env["account.tax"]
-            .with_company(company)
-            .create(
-                {
-                    "name": "IVA 10%",
-                    "amount": 10.0,
-                    "amount_type": "percent",
-                    "type_tax_use": "sale",
-                    "tax_group_id": tax_group.id,
-                    "l10n_py_iva_affectation": "1",
-                }
-            )
-        )
-        move = (
-            self.env["account.move"]
-            .with_company(company)
-            .create(
-                {
-                    "move_type": "out_invoice",
-                    "partner_id": self.partner.id,
-                    "journal_id": journal.id,
-                    "invoice_date": fields.Date.to_date("2026-01-15"),
-                    "currency_id": pyg.id,
-                    "invoice_line_ids": [
-                        (
-                            0,
-                            0,
-                            {
-                                "name": "Servicio",
-                                "quantity": 3.0,
-                                "price_unit": 33.0,
-                                "discount": 0.0,
-                                "tax_ids": [(6, 0, tax.ids)],
-                            },
-                        )
-                    ],
-                }
-            )
         )
         item = move._prepare_invoice_lines()[0]
         self.assertEqual(item["descuento"], 0.0)
