@@ -1,3 +1,4 @@
+from odoo.exceptions import AccessError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 
@@ -14,4 +15,5 @@ class TestCertificateGroups(TransactionCase):
                 "group_ids": [(6, 0, [self.env.ref("base.group_user").id])],
             }
         )
-        self.assertFalse(company.with_user(user).l10n_py_certificate_password)
+        with self.assertRaises(AccessError):
+            company.with_user(user).l10n_py_certificate_password
