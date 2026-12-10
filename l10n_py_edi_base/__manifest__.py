@@ -29,7 +29,6 @@
         "views/l10n_py_associated_document_views.xml",
         "views/l10n_py_number_inutilization_views.xml",
         "views/l10n_py_transport_views.xml",
-        # Wizards
         # Reports
         "report/kude_report_template.xml",
         "report/kude_report.xml",
