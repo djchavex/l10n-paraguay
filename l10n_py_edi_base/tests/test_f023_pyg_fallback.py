@@ -7,20 +7,32 @@ from odoo.tests.common import TransactionCase
 class TestF023PygFallback(TransactionCase):
     """PYG invoices without a rate must not transmit F023 = 0."""
 
-    def test_pyg_without_rate_uses_total_operacion(self):
-        tax_group = self.env["account.tax.group"].create(
-            {"name": "Exento F023", "country_id": self.env.ref("base.py").id}
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.country_py = cls.env.ref("base.py")
+        cls.env.company.write(
+            {
+                "country_id": cls.country_py.id,
+                "account_fiscal_country_id": cls.country_py.id,
+            }
         )
-        tax = self.env["account.tax"].create(
+        cls.tax_group = cls.env["account.tax.group"].create(
+            {"name": "Exento F023", "country_id": cls.country_py.id}
+        )
+        cls.tax = cls.env["account.tax"].create(
             {
                 "name": "Exento F023",
                 "amount": 0,
                 "amount_type": "percent",
                 "type_tax_use": "sale",
-                "tax_group_id": tax_group.id,
+                "country_id": cls.country_py.id,
+                "tax_group_id": cls.tax_group.id,
                 "l10n_py_iva_affectation": "3",
             }
         )
+
+    def test_pyg_without_rate_uses_total_operacion(self):
         invoice = self.env["account.move"].create(
             {
                 "move_type": "out_invoice",
@@ -31,7 +43,7 @@ class TestF023PygFallback(TransactionCase):
                             "name": "Item",
                             "quantity": 1,
                             "price_unit": 150000,
-                            "tax_ids": [Command.set(tax.ids)],
+                            "tax_ids": [Command.set(self.tax.ids)],
                         }
                     )
                 ],
@@ -59,6 +71,7 @@ class TestF023PygFallback(TransactionCase):
                             "name": "Item",
                             "quantity": 1,
                             "price_unit": 100,
+                            "tax_ids": [Command.set(self.tax.ids)],
                         }
                     )
                 ],
