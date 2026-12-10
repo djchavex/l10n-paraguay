@@ -113,6 +113,18 @@ class TestRucValidator(TransactionCase):
         self.assertEqual(RUCValidator.format_ruc("80012345"), "80012345-0")
         self.assertEqual(RUCValidator.get_ruc_number("80012345"), "80012345")
 
+    def test_format_ruc_short_base_and_hyphenated(self):
+        """Short bases need a DV; hyphenated input keeps the existing split."""
+        self.assertEqual(RUCValidator.format_ruc("2660"), "2660-3")
+        self.assertEqual(RUCValidator.format_ruc("1068460-3"), "1068460-3")
+        self.assertEqual(
+            RUCValidator.format_ruc("800280610", include_dv=False), "80028061"
+        )
+
+    def test_format_ruc_non_numeric_unchanged(self):
+        self.assertEqual(RUCValidator.format_ruc("RUC-X"), "RUC-X")
+        self.assertEqual(RUCValidator.get_ruc_number("RUC-X"), "")
+
     def test_format_ruc_excludes_dv(self):
         """Formato RUC sin DV"""
         formatted = RUCValidator.format_ruc("80028061", include_dv=False)
