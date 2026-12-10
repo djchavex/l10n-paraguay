@@ -16,10 +16,12 @@ class TestNreMotive(TransactionCase):
         self.assertIn("import", dict(field.selection)["5"].lower())
 
     def test_payload_sends_sifen_codes(self):
+        nre = self.env.ref("l10n_py_account.dc_py_nr")
         invoice = self.env["account.move"].create(
             {
                 "move_type": "out_invoice",
                 "partner_id": self.env["res.partner"].create({"name": "NRE"}).id,
+                "l10n_latam_document_type_id": nre.id,
                 "l10n_py_nre_motive": "7",
             }
         )
