@@ -909,13 +909,14 @@ class AccountMove(models.Model):
                 self.partner_id,
             )
             precio_unitario = unit_taxes["total_included"]
-            # Discount per unit, derived from the line total rather than from
-            # `line.discount`: Odoo applies the percentage to the tax-excluded
-            # base, so a fixed-amount tax would make a percentage-based
-            # discount overstate the amount. Deriving it from `price_total`
-            # also absorbs the rounding of `total_included`.
-            cantidad = line.quantity or 1.0
-            descuento = round(precio_unitario - line.price_total / cantidad, 8)
+            # Per-unit discount for SIFEN `dDescItem` (tMontoBase, minInclusive
+            # 0). Derive it from `line.discount`, not from the line total:
+            # rounding of `total_included` vs `price_total` would otherwise
+            # become a (possibly negative) discount on lines that have none.
+            if line.discount:
+                descuento = max(round(precio_unitario * line.discount / 100.0, 8), 0.0)
+            else:
+                descuento = 0.0
 
             item = {
                 "codigo": (
