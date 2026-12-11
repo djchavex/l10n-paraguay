@@ -226,8 +226,6 @@ class TestRDeBuilder(TransactionCase):
     def test_build_gtransp_camtrans_catalog(self):
         """gCamTrans maps fiscal domicile, driver address, agent and freight 5."""
         data = self._get_sample_invoice_data()
-        data["tipoDocumento"] = 7
-        data["remision"] = {"motivo": 1}
         data["transporte"] = {
             "modalidad": 1,
             "tipo": 2,
