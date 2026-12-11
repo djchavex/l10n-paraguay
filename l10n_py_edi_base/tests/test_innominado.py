@@ -103,6 +103,28 @@ class TestInnominadoCustomer(TransactionCase):
                 }
             )
         cls.account_income = income
+        receivable = (
+            cls.env["account.account"]
+            .with_company(cls.company)
+            .search(
+                [
+                    ("company_ids", "in", cls.company.id),
+                    ("account_type", "=", "asset_receivable"),
+                ],
+                limit=1,
+            )
+        )
+        if not receivable:
+            receivable = cls.env["account.account"].create(
+                {
+                    "name": "Cuentas por Cobrar Innominado",
+                    "code": "110090",
+                    "account_type": "asset_receivable",
+                    "reconcile": True,
+                    "company_ids": [Command.set([cls.company.id])],
+                }
+            )
+        cls.account_receivable = receivable
         tax_group = cls.env["account.tax.group"].create(
             {"name": "Exento Innominado", "country_id": cls.country_py.id}
         )
@@ -135,6 +157,9 @@ class TestInnominadoCustomer(TransactionCase):
                 "l10n_py_doc_type": "4",
             }
         )
+        cls.partner_innominado.with_company(
+            cls.company
+        ).property_account_receivable_id = cls.account_receivable
 
     def _invoice(self, partner, price, doc_type=None):
         return (
@@ -167,11 +192,18 @@ class TestInnominadoCustomer(TransactionCase):
         )
 
     def test_innominado_fills_zero_and_sin_nombre(self):
-        self.partner_innominado.name = False
         inv = self._invoice(self.partner_innominado, 100000)
         data = inv._prepare_customer_data()
         self.assertEqual(data["documentoTipo"], 4)
         self.assertEqual(data["documentoNumero"], "0")
+        inv.partner_id = self.env["res.partner"].new(
+            {
+                "l10n_py_doc_type": "4",
+                "l10n_py_taxpayer_type": "2",
+                "country_id": self.country_py.id,
+            }
+        )
+        data = inv._prepare_customer_data()
         self.assertEqual(data["razonSocial"], "Sin Nombre")
 
     def test_innominado_without_street_passes_domestic_invoice(self):
