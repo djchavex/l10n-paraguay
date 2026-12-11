@@ -249,7 +249,7 @@ class TestRDeBuilder(TransactionCase):
             },
         }
         transp = self._build(invoice=data).DE.gDtipDE.gTransp
-        self.assertEqual(int(transp.iRespFlete), 5)
+        self.assertEqual(str(transp.iRespFlete.value), "5")
         self.assertEqual(transp.dNuDespImp, "DESP-IMPORT-0001")
         cam = transp.gCamTrans
         self.assertEqual(cam.dDomFisc, "Av. Fiscal 100")
