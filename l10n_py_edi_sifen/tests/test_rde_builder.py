@@ -268,7 +268,10 @@ class TestRDeBuilder(TransactionCase):
 
     def test_build_gtransp_defaults_and_unknown_associated_type(self):
         data = self._get_sample_invoice_data()
-        data["transporte"] = {"modalidad": 1, "transportista": {}}
+        data["transporte"] = {
+            "modalidad": 1,
+            "transportista": {"nombre": "Transporte SA"},
+        }
         data["documentosAsociados"] = [
             {"tipoAsociacion": 1, "cdc": _CDC},
             {"tipoAsociacion": 3, "cdc": _CDC},
@@ -277,7 +280,8 @@ class TestRDeBuilder(TransactionCase):
         rde = self._build(invoice=data)
         transp = rde.DE.gDtipDE.gTransp
         self.assertEqual(str(transp.iRespFlete.value), "1")
-        self.assertEqual(str(transp.gCamTrans.iNatTrans), "1")
+        nat = transp.gCamTrans.iNatTrans
+        self.assertEqual(str(getattr(nat, "value", nat)), "1")
         asocs = rde.DE.gCamDEAsoc
         self.assertEqual(len(asocs), 3)
         self.assertEqual(str(asocs[0].iTipDocAso.value), "1")
