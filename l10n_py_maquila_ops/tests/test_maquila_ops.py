@@ -8,6 +8,8 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 
+from ..hooks import post_init_hook
+
 
 @tagged("post_install", "-at_install")
 class TestMaquilaOps(TransactionCase):
@@ -642,12 +644,10 @@ class TestMaquilaOps(TransactionCase):
         self.assertFalse(fp_empty.tax_ids)
 
     def test_maquila_hooks_and_onchange_fill_maps(self):
-        from odoo.addons.l10n_py_maquila_ops.hooks import post_init_hook
-
         post_init_hook(self.env)
-        domestic = self.env["res.partner"].create(
-            {"name": "Domestic Maquila", "country_id": self.py.id}
-        )
+        # Partner without country is treated as domestic, so onchange
+        # assigns the maquila FP instead of keeping an auto-apply one.
+        domestic = self.env["res.partner"].create({"name": "Domestic Maquila"})
         order = self.env["sale.order"].new(
             {
                 "partner_id": domestic.id,
