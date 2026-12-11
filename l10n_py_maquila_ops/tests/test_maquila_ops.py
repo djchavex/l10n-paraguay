@@ -605,3 +605,70 @@ class TestMaquilaOps(TransactionCase):
         fp_admission._l10n_py_ensure_iva_zero_maps("purchase")
         self.assertEqual(fp_export.map_tax(vat10_sale).amount, 0)
         self.assertEqual(fp_admission.map_tax(vat10_purchase).amount, 0)
+        # Second call reuses the dest already on the fiscal position.
+        fp_export._l10n_py_ensure_iva_zero_maps("sale")
+        self.assertEqual(fp_export.map_tax(vat10_sale).amount, 0)
+
+    def test_maquila_iva_map_creates_zero_tax_and_skips_empty(self):
+        """Create a 0% dest when the company has none; skip if no sources."""
+        company = self.env["res.company"].create({"name": "Maquila Map Isolated"})
+        group = self.env["account.tax.group"].create(
+            {"name": "IVA Isolated", "country_id": self.py.id}
+        )
+        vat10 = (
+            self.env["account.tax"]
+            .with_company(company)
+            .create(
+                {
+                    "name": "IVA 10 isolated",
+                    "amount": 10,
+                    "amount_type": "percent",
+                    "type_tax_use": "sale",
+                    "tax_group_id": group.id,
+                    "company_id": company.id,
+                    "country_id": self.py.id,
+                }
+            )
+        )
+        fp = self.env["account.fiscal.position"].create(
+            {"name": "Maquila isolated FP", "company_id": company.id}
+        )
+        fp._l10n_py_ensure_iva_zero_maps("sale")
+        self.assertEqual(fp.map_tax(vat10).amount, 0)
+        fp_empty = self.env["account.fiscal.position"].create(
+            {"name": "Maquila empty purchase FP", "company_id": company.id}
+        )
+        fp_empty._l10n_py_ensure_iva_zero_maps("purchase")
+        self.assertFalse(fp_empty.tax_ids)
+
+    def test_maquila_hooks_and_onchange_fill_maps(self):
+        from odoo.addons.l10n_py_maquila_ops.hooks import post_init_hook
+
+        post_init_hook(self.env)
+        domestic = self.env["res.partner"].create(
+            {"name": "Domestic Maquila", "country_id": self.py.id}
+        )
+        order = self.env["sale.order"].new(
+            {
+                "partner_id": domestic.id,
+                "company_id": self.company.id,
+                "l10n_py_maquila_program_id": self.program.id,
+            }
+        )
+        order._onchange_maquila_program()
+        self.assertEqual(
+            order.fiscal_position_id,
+            self.env.ref("l10n_py_maquila_ops.fiscal_position_maquila_export"),
+        )
+        purchase = self.env["purchase.order"].new(
+            {
+                "partner_id": self.matriz.id,
+                "company_id": self.company.id,
+                "l10n_py_maquila_program_id": self.program.id,
+            }
+        )
+        purchase._onchange_maquila_program()
+        self.assertEqual(
+            purchase.fiscal_position_id,
+            self.env.ref("l10n_py_maquila_ops.fiscal_position_maquila_admission"),
+        )
