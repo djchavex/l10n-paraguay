@@ -63,7 +63,5 @@ class AccountFiscalPosition(models.Model):
                         "l10n_py_iva_affectation": affectation,
                     }
                 )
-            dest.original_tax_ids = [
-                Command.link(tax_id) for tax_id in sources.ids
-            ]
+            dest.original_tax_ids = [Command.link(tax_id) for tax_id in sources.ids]
             fp.tax_ids = [Command.link(dest.id)]
