@@ -33,8 +33,8 @@ from pysifen.de.bindings.de_v150.de_types_v150 import (
     TiRespFlete,
     TiTimp,
     TiTiPago,
-    TiTtrans,
     TiTipDocAso,
+    TiTtrans,
 )
 from pysifen.de.bindings.de_v150.de_v150 import (
     RDe,
