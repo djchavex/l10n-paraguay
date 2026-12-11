@@ -74,8 +74,9 @@ class TestGeographicData(TransactionCase):
         without_district = cities.filtered(lambda c: not c.l10n_py_district_code)
         self.assertFalse(
             without_district,
-            "Cities missing district code: %s"
-            % ", ".join(without_district.mapped("name")),
+            "Cities missing district code: {}".format(
+                ", ".join(without_district.mapped("name"))
+            ),
         )
 
     def test_partner_related_district_code(self):
