@@ -230,10 +230,14 @@ class TestRDeBuilder(TransactionCase):
             "modalidad": 1,
             "tipo": 2,
             "responsableFlete": 5,
+            "condicionNegociacion": "CFR",
+            "numeroManifiesto": "MANIF-1",
             "numeroDespachoImportacion": "DESP-IMPORT-0001",
             "transportista": {
-                "naturaleza": "2",
+                "naturaleza": "1",
                 "nombre": "Transporte SA",
+                "ruc": "80000012",
+                "dv": "3",
                 "domicilioFiscal": "Av. Fiscal 100",
                 "tipoDocumento": 1,
                 "numeroDocumento": "1234567",
@@ -251,10 +255,30 @@ class TestRDeBuilder(TransactionCase):
         transp = self._build(invoice=data).DE.gDtipDE.gTransp
         self.assertEqual(str(transp.iRespFlete.value), "5")
         self.assertEqual(transp.dNuDespImp, "DESP-IMPORT-0001")
+        self.assertEqual(transp.dNuManif, "MANIF-1")
         cam = transp.gCamTrans
         self.assertEqual(cam.dDomFisc, "Av. Fiscal 100")
         self.assertEqual(cam.dDirChof, "Calle Chofer 10")
+        self.assertEqual(cam.dRucTrans, "80000012")
+        self.assertEqual(cam.dDVTrans, "3")
         self.assertEqual(cam.iTipIDTrans, "1")
         self.assertEqual(cam.dNumIDTrans, "1234567")
         self.assertEqual(cam.dNombAg, "Agente PY")
         self.assertEqual(cam.dDirAge, "Calle Agente 1")
+
+    def test_build_gtransp_defaults_and_unknown_associated_type(self):
+        data = self._get_sample_invoice_data()
+        data["transporte"] = {"modalidad": 1, "transportista": {}}
+        data["documentosAsociados"] = [
+            {"tipoAsociacion": 1, "cdc": _CDC},
+            {"tipoAsociacion": 3, "cdc": _CDC},
+            {"tipoAsociacion": 99, "cdc": _CDC},
+        ]
+        rde = self._build(invoice=data)
+        transp = rde.DE.gDtipDE.gTransp
+        self.assertEqual(str(transp.iRespFlete.value), "1")
+        self.assertEqual(str(transp.gCamTrans.iNatTrans), "1")
+        asocs = rde.DE.gCamDEAsoc
+        self.assertEqual(len(asocs), 3)
+        self.assertEqual(str(asocs[0].iTipDocAso.value), "1")
+        self.assertEqual(str(asocs[2].iTipDocAso.value), "1")
