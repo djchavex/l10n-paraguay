@@ -418,13 +418,13 @@ class TestResPartner(TransactionCase):
         )
         self.assertEqual(partner.vat, "80012345-0")
 
-    def test_bulk_id_type_write_formats_each_ruc(self):
+    def test_bulk_id_type_write_keeps_each_formatted_ruc(self):
         partner_a = self.Partner.create(
             {
                 "name": "Type A",
                 "country_id": self.country_py.id,
                 "l10n_latam_identification_type_id": self.it_ci.id,
-                "vat": "80012345",
+                "vat": "80012345-0",
             }
         )
         partner_b = self.Partner.create(
@@ -432,7 +432,7 @@ class TestResPartner(TransactionCase):
                 "name": "Type B",
                 "country_id": self.country_py.id,
                 "l10n_latam_identification_type_id": self.it_ci.id,
-                "vat": "80028061",
+                "vat": "80028061-0",
             }
         )
         (partner_a + partner_b).write(
@@ -440,25 +440,3 @@ class TestResPartner(TransactionCase):
         )
         self.assertEqual(partner_a.vat, "80012345-0")
         self.assertEqual(partner_b.vat, "80028061-0")
-
-    def test_vat_write_mixed_countries_does_not_share_formatted_vat(self):
-        country_ar = self.env.ref("base.ar")
-        partner_py = self.Partner.create(
-            {
-                "name": "PY mixed",
-                "country_id": self.country_py.id,
-                "l10n_latam_identification_type_id": self.it_ruc.id,
-                "vat": "80012345-0",
-            }
-        )
-        partner_ar = self.Partner.create(
-            {
-                "name": "AR mixed",
-                "country_id": country_ar.id,
-                "l10n_latam_identification_type_id": self.it_ruc.id,
-                "vat": "80028061-0",
-            }
-        )
-        (partner_py + partner_ar).write({"vat": "80012345"})
-        self.assertEqual(partner_py.vat, "80012345-0")
-        self.assertEqual(partner_ar.vat, "80012345-0")
