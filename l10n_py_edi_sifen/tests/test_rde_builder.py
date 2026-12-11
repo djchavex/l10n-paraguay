@@ -222,3 +222,41 @@ class TestRDeBuilder(TransactionCase):
         self.assertIn("80012345", xml)
         self.assertIn("PROD-001", xml)
         self.assertIn("Producto Test", xml)
+
+    def test_build_gtransp_camtrans_catalog(self):
+        """gCamTrans maps fiscal domicile, driver address, agent and freight 5."""
+        data = self._get_sample_invoice_data()
+        data["tipoDocumento"] = 7
+        data["remision"] = {"motivo": 1}
+        data["transporte"] = {
+            "modalidad": 1,
+            "tipo": 2,
+            "responsableFlete": 5,
+            "numeroDespachoImportacion": "DESP-IMPORT-0001",
+            "transportista": {
+                "naturaleza": "2",
+                "nombre": "Transporte SA",
+                "domicilioFiscal": "Av. Fiscal 100",
+                "tipoDocumento": 1,
+                "numeroDocumento": "1234567",
+                "choferDocumento": "1111111",
+                "choferNombre": "Juan Chofer",
+                "choferDireccion": "Calle Chofer 10",
+                "agente": {
+                    "nombre": "Agente PY",
+                    "ruc": "80000012",
+                    "dv": "3",
+                    "direccion": "Calle Agente 1",
+                },
+            },
+        }
+        transp = self._build(invoice=data).DE.gDtipDE.gTransp
+        self.assertEqual(int(transp.iRespFlete), 5)
+        self.assertEqual(transp.dNuDespImp, "DESP-IMPORT-0001")
+        cam = transp.gCamTrans
+        self.assertEqual(cam.dDomFisc, "Av. Fiscal 100")
+        self.assertEqual(cam.dDirChof, "Calle Chofer 10")
+        self.assertEqual(cam.iTipIDTrans, "1")
+        self.assertEqual(cam.dNumIDTrans, "1234567")
+        self.assertEqual(cam.dNombAg, "Agente PY")
+        self.assertEqual(cam.dDirAge, "Calle Agente 1")
