@@ -206,8 +206,7 @@ class ResPartner(models.Model):
 
         res = super().write(values)
         reformat = values.get("country_id") == country_py.id or (
-            ruc_type
-            and values.get("l10n_latam_identification_type_id") == ruc_type.id
+            ruc_type and values.get("l10n_latam_identification_type_id") == ruc_type.id
         )
         if reformat:
             for record in self:
