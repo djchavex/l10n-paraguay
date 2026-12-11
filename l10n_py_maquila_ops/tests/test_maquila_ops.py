@@ -549,3 +549,59 @@ class TestMaquilaOps(TransactionCase):
             "2",
             "a maquila export must end with exonerated VAT, not 10%",
         )
+
+    def test_maquila_fiscal_positions_map_positive_iva_to_zero(self):
+        """#138: maquila FPs map IVA > 0% onto a 0% tax."""
+        group = self.env["account.tax.group"].create(
+            {"name": "IVA Maquila Map", "country_id": self.py.id}
+        )
+        vat10_sale = self.env["account.tax"].create(
+            {
+                "name": "IVA 10 map sale",
+                "amount": 10,
+                "amount_type": "percent",
+                "type_tax_use": "sale",
+                "tax_group_id": group.id,
+                "country_id": self.py.id,
+            }
+        )
+        self.env["account.tax"].create(
+            {
+                "name": "IVA 0 map sale",
+                "amount": 0,
+                "amount_type": "percent",
+                "type_tax_use": "sale",
+                "tax_group_id": group.id,
+                "country_id": self.py.id,
+                "l10n_py_iva_affectation": "2",
+            }
+        )
+        vat10_purchase = self.env["account.tax"].create(
+            {
+                "name": "IVA 10 map purchase",
+                "amount": 10,
+                "amount_type": "percent",
+                "type_tax_use": "purchase",
+                "tax_group_id": group.id,
+                "country_id": self.py.id,
+            }
+        )
+        self.env["account.tax"].create(
+            {
+                "name": "IVA 0 map purchase",
+                "amount": 0,
+                "amount_type": "percent",
+                "type_tax_use": "purchase",
+                "tax_group_id": group.id,
+                "country_id": self.py.id,
+                "l10n_py_iva_affectation": "3",
+            }
+        )
+        fp_export = self.env.ref("l10n_py_maquila_ops.fiscal_position_maquila_export")
+        fp_admission = self.env.ref(
+            "l10n_py_maquila_ops.fiscal_position_maquila_admission"
+        )
+        fp_export._l10n_py_ensure_iva_zero_maps("sale")
+        fp_admission._l10n_py_ensure_iva_zero_maps("purchase")
+        self.assertEqual(fp_export.map_tax(vat10_sale).amount, 0)
+        self.assertEqual(fp_admission.map_tax(vat10_purchase).amount, 0)
