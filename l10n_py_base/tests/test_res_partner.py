@@ -327,3 +327,47 @@ class TestResPartner(TransactionCase):
                 }
             )
             self.assertEqual(partner.vat, number)
+
+    def test_bulk_country_write_keeps_each_partner_vat(self):
+        """Bulk country write must not copy the first partner's VAT (#101)."""
+        partner_a = self.Partner.create(
+            {
+                "name": "Partner A RUC",
+                "country_id": self.country_py.id,
+                "l10n_latam_identification_type_id": self.it_ruc.id,
+                "vat": "80012345-0",
+            }
+        )
+        partner_b = self.Partner.create(
+            {
+                "name": "Partner B RUC",
+                "country_id": self.country_py.id,
+                "l10n_latam_identification_type_id": self.it_ruc.id,
+                "vat": "80028061-0",
+            }
+        )
+        (partner_a + partner_b).write({"country_id": self.country_py.id})
+        self.assertEqual(partner_a.vat, "80012345-0")
+        self.assertEqual(partner_b.vat, "80028061-0")
+
+    def test_bulk_vat_write_formats_shared_value_once(self):
+        """A shared vat in values is formatted once for the whole set."""
+        partner_a = self.Partner.create(
+            {
+                "name": "Bulk VAT A",
+                "country_id": self.country_py.id,
+                "l10n_latam_identification_type_id": self.it_ruc.id,
+                "vat": "80012345-0",
+            }
+        )
+        partner_b = self.Partner.create(
+            {
+                "name": "Bulk VAT B",
+                "country_id": self.country_py.id,
+                "l10n_latam_identification_type_id": self.it_ruc.id,
+                "vat": "80028061-0",
+            }
+        )
+        (partner_a + partner_b).write({"vat": "80012345"})
+        self.assertEqual(partner_a.vat, "80012345-0")
+        self.assertEqual(partner_b.vat, "80012345-0")
