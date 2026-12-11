@@ -28,6 +28,12 @@ def migrate(cr, version):
     cr.execute(
         """
         ALTER TABLE res_city
+        DROP CONSTRAINT IF EXISTS res_city__l10n_py_code_unique
+        """
+    )
+    cr.execute(
+        """
+        ALTER TABLE res_city
         DROP CONSTRAINT IF EXISTS res_city_l10n_py_code_uniq
         """
     )
