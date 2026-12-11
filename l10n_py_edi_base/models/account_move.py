@@ -762,8 +762,15 @@ class AccountMove(models.Model):
             "ruc": partner.l10n_py_ruc or "",
             "dvReceptor": partner.l10n_py_ruc_dv or "",
             "tipoContribuyente": "2" if partner.is_company else "1",
-            "razonSocial": partner.name,
-            "nombreFantasia": partner.l10n_py_fantasy_name or partner.name,
+            "razonSocial": (
+                partner.name
+                or ("Sin Nombre" if partner.l10n_py_doc_type == "4" else "")
+            ),
+            "nombreFantasia": (
+                partner.l10n_py_fantasy_name
+                or partner.name
+                or ("Sin Nombre" if partner.l10n_py_doc_type == "4" else "")
+            ),
             "direccion": partner.street or "N/A",
             "numeroCasa": (
                 partner.street_number if hasattr(partner, "street_number") else "0"
@@ -783,6 +790,7 @@ class AccountMove(models.Model):
                     ),
                     "ciudad": partner.l10n_py_city_code or "",
                     "ciudadDescripcion": partner.city or "",
+                    "distrito": getattr(partner, "l10n_py_district_code", 0) or 0,
                 }
             )
 
@@ -794,11 +802,15 @@ class AccountMove(models.Model):
         if partner.email:
             customer_data["email"] = partner.email
 
-        # No-contribuyente: incluir documento de identidad (D024/D025)
-        if nat_rec == "2":
-            if partner.l10n_py_doc_type:
-                customer_data["documentoTipo"] = int(partner.l10n_py_doc_type)
-            if partner.l10n_py_doc_number:
+        # No-contribuyente: incluir documento de identidad (D024/D025).
+        # Innominado (iTipIDRec=4) always sends dNumIDRec = 0.
+        if nat_rec == "2" or partner.l10n_py_doc_type == "4":
+            doc_type = partner.l10n_py_doc_type or ""
+            if doc_type:
+                customer_data["documentoTipo"] = int(doc_type)
+            if doc_type == "4":
+                customer_data["documentoNumero"] = partner.l10n_py_doc_number or "0"
+            elif partner.l10n_py_doc_number:
                 customer_data["documentoNumero"] = partner.l10n_py_doc_number
 
         return customer_data
@@ -969,7 +981,7 @@ class AccountMove(models.Model):
 
         # Transporter
         if t.transporter_name:
-            data["transportista"] = {
+            transporter = {
                 "naturaleza": t.transporter_nature or "1",
                 "nombre": t.transporter_name,
                 "ruc": t.transporter_ruc or "",
@@ -977,6 +989,23 @@ class AccountMove(models.Model):
                 "choferDocumento": t.driver_doc_number or "",
                 "choferNombre": t.driver_name or "",
             }
+            if t.transporter_fiscal_address:
+                transporter["domicilioFiscal"] = t.transporter_fiscal_address
+            if t.transporter_doc_type:
+                transporter["tipoDocumento"] = int(t.transporter_doc_type)
+            if t.transporter_doc_number:
+                transporter["numeroDocumento"] = t.transporter_doc_number
+            if t.driver_address:
+                transporter["choferDireccion"] = t.driver_address
+            if t.agent_name:
+                transporter["agente"] = {
+                    "nombre": t.agent_name,
+                    "ruc": t.agent_ruc or "",
+                    "dv": t.agent_dv or "",
+                }
+            data["transportista"] = transporter
+        if t.import_dispatch_number:
+            data["numeroDespachoImportacion"] = t.import_dispatch_number
 
         # Vehicles
         if t.vehicle_ids:
@@ -1224,6 +1253,19 @@ class AccountMove(models.Model):
             )
         return errors
 
+    def _is_innominado_receiver(self, partner):
+        """True when the receiver is unidentified (SIFEN innominado).
+
+        Document type 4 is innominado. Number ``0`` is the SIFEN
+        placeholder and must not bypass the Gs. 7.000.000 check.
+        """
+        if partner.l10n_py_doc_type == "4":
+            return True
+        if partner.l10n_py_taxpayer_type == "2":
+            number = (partner.l10n_py_doc_number or "").strip()
+            return not number or number in ("0", "00")
+        return False
+
     def _validate_edi_data(self):
         """Validar datos antes de enviar a EDI"""
         errors = []
@@ -1237,16 +1279,36 @@ class AccountMove(models.Model):
         partner = self.partner_id
         if partner.l10n_py_taxpayer_type == "1" and not partner.l10n_py_ruc:
             errors.append(self.env._("El cliente contribuyente debe tener RUC"))
-        if partner.l10n_py_taxpayer_type == "2" and not partner.l10n_py_doc_number:
+        if (
+            partner.l10n_py_taxpayer_type == "2"
+            and partner.l10n_py_doc_type != "4"
+            and not partner.l10n_py_doc_number
+        ):
             errors.append(
                 self.env._(
                     "El cliente no contribuyente debe tener número "
-                    "de documento de identidad"
+                    "de documento de identidad. Los clientes "
+                    "innominados (tipo de documento 4) usan el "
+                    "número 0, que se completa automáticamente."
                 )
             )
 
-        if not partner.street:
-            errors.append(self.env._("La dirección del cliente es obligatoria"))
+        # dDirRec is required for Nota de Remisión (C002=7) and B2F (D202=4)
+        doc_code = (
+            self.l10n_latam_document_type_id.code
+            if self.l10n_latam_document_type_id
+            else ""
+        )
+        is_b2f = bool(partner.country_id and partner.country_id.code != "PY")
+        if not partner.street and (doc_code == "7" or is_b2f):
+            errors.append(
+                self.env._(
+                    "La dirección del cliente es obligatoria para "
+                    "Nota de Remisión y operaciones B2F. Un cliente "
+                    "innominado no necesita dirección en factura "
+                    "doméstica."
+                )
+            )
 
         # Validar datos del diario
         journal = self.journal_id
@@ -1297,11 +1359,12 @@ class AccountMove(models.Model):
         # Validar nominación obligatoria (> Gs. 7.000.000)
         _NOMINACION_THRESHOLD = 7000000
         if self.currency_id.name == "PYG" and self.amount_total > _NOMINACION_THRESHOLD:
-            if partner.l10n_py_taxpayer_type == "2" and not partner.l10n_py_doc_number:
+            if self._is_innominado_receiver(partner):
                 errors.append(
                     self.env._(
-                        "Facturas superiores a Gs. 7.000.000 no pueden "
-                        "ser innominadas. Debe identificar al receptor."
+                        "Los clientes innominados no pueden recibir "
+                        "facturas superiores a Gs. 7.000.000. Debe "
+                        "identificar al receptor."
                     )
                 )
 
